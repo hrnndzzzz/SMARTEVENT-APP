@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // never trust a cached user object.
   useEffect(() => {
     if (!tokens.access && !tokens.refresh) { setLoading(false); return }
-    api.get<User>('/me')
+    api.get<User>('/auth/me')
       .then(setUser)
       .catch(() => tokens.clear())
       .finally(() => setLoading(false))
@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     await apiLogin(email, password)
-    setUser(await api.get<User>('/me'))
+    setUser(await api.get<User>('/auth/me'))
   }
 
   const signOut = async () => {

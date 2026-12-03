@@ -55,7 +55,7 @@ async function refreshAccess(): Promise<boolean> {
   refreshing = (async () => {
     const refresh_token = tokens.refresh
     if (!refresh_token) return false
-    const res = await fetch(`${BASE}/refresh`, {
+    const res = await fetch(`${BASE}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token }),
@@ -104,7 +104,7 @@ export async function login(email: string, password: string) {
   const form = new URLSearchParams({ username: email.trim(), password })
   let res: Response
   try {
-    res = await fetch(`${BASE}/login`, { method: 'POST', body: form })
+    res = await fetch(`${BASE}/auth/login`, { method: 'POST', body: form })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check that the backend is running.')
   }
@@ -115,6 +115,6 @@ export async function login(email: string, password: string) {
 }
 
 export async function logout() {
-  try { await api.post('/logout') } catch { /* leaving anyway */ }
+  try { await api.post('/auth/logout') } catch { /* leaving anyway */ }
   tokens.clear()
 }
