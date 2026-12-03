@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   SMARTEVENT web — design tokens.
+
+   The palette comes from the existing SMARTEVENT Admin Figma: deep navy as
+   the brand and primary action, orange as the single accent. The one rule
+   carried over from the mobile app, and the one worth keeping: ONE COLOUR,
+   ONE MEANING. Mint is approved. Coral is rejected or over budget. Amber
+   needs a look. Navy is the brand. A colour used decoratively stops
+   carrying information everywhere else.
+
+   What changed from mobile, deliberately, after the panel's feedback:
+     · white surfaces on a cool grey canvas, not cream
+     · 1px borders and soft shadows, not hard offset shadows
+     · Inter throughout, not monospace display type
+     · colour confined to status and the brand, never full-bleed blocks
+   ────────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Brand */
+  --color-navy-50:  #eef1fa;
+  --color-navy-100: #d6ddf4;
+  --color-navy-300: #8e9ed8;
+  --color-navy-500: #2d3f9e;
+  --color-navy-600: #1b2d87;  /* primary action */
+  --color-navy-700: #152470;
+  --color-navy-900: #0e1847;  /* sidebar */
+
+  /* Accent — used sparingly: the wordmark, one highlight per screen */
+  --color-accent-400: #f79548;
+  --color-accent-500: #f47a20;
+  --color-accent-600: #d6620e;
+
+  /* Canvas and ink */
+  --color-canvas:  #f5f6f8;
+  --color-surface: #ffffff;
+  --color-line:    #e3e6ec;
+  --color-ink:     #121826;
+  --color-muted:   #5b6472;
+
+  /* Status — one meaning each */
+  --color-ok-50:    #ecf6f0;
+  --color-ok-600:   #1e7f4f;
+  --color-warn-50:  #fdf5e7;
+  --color-warn-600: #b7791f;
+  --color-bad-50:   #fdeeec;
+  --color-bad-600:  #b42318;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --radius-card: 10px;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  /* Money and quantities line up in columns. A figure that jitters between
+     rows is harder to scan than one that doesn't — the one piece of the
+     mobile type system that matters even more on a wide screen. */
+  .tabular { font-variant-numeric: tabular-nums; }
+}
