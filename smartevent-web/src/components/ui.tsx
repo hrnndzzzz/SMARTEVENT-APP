@@ -75,3 +75,43 @@ export function Meter({ used, total }: { used: number; total: number }) {
 
 export const peso = (n: number) =>
   '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/* The three states a screen reading live data must handle. Having them here
+   means no screen quietly renders an empty table when the real answer was
+   "the request failed" — the mistake the mobile app made on slow networks. */
+
+export function Skeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-2.5" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-9 animate-pulse rounded bg-canvas" />
+      ))}
+    </div>
+  )
+}
+
+export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="rounded-md border border-bad-600/20 bg-bad-50 px-3.5 py-3 text-[13px] text-bad-600">
+      <p>{message}</p>
+      {onRetry && (
+        <button onClick={onRetry} className="mt-2 text-xs font-semibold underline underline-offset-2">
+          Try again
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="py-8 text-center text-[13px] text-muted">{children}</p>
+}
+
+/** Short, unambiguous dates. "9 Oct 2026" cannot be misread the way
+    09/10/2026 can, which matters on a page about money. */
+export const shortDate = (iso: string | null) =>
+  iso
+    ? new Date(iso + (iso.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-PH', {
+        day: 'numeric', month: 'short', year: 'numeric',
+      })
+    : '—'

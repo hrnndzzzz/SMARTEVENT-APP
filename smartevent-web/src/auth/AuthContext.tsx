@@ -56,8 +56,3 @@ export function useAuth() {
   if (!v) throw new Error('useAuth must be used inside AuthProvider')
   return v
 }
-
-/** Roles that may see the operational sections at all. Letter-only roles
-    land on a narrower app — mirrors hasOperationalAccess in the Flutter
-    app so the two clients cannot drift apart on who sees what. */
-export const hasOperationalAccess = (role: Role) => role !== 'sds_staff'
