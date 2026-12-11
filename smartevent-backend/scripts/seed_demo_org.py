@@ -44,6 +44,7 @@ from sqlalchemy import func, or_
 
 from app.database import SessionLocal
 from app.models import Category, Department, Event, Expense, Organization, User
+from app.models_sap import SAPProposal
 from app.security import hash_password
 
 ORG_CODE = "DEMO-ORG"
@@ -93,6 +94,16 @@ CATEGORIES = [
 PENDING_EVENT = (
     "DEMO Alumni Homecoming", "Reunion night for graduates of the program.",
     "9000.00", 21, "pending_adviser", "2nd",
+)
+
+# One event the Dean has already sent on, so the SDS Office has something
+# to do. It needs both halves: the event sits at institutional review, and
+# its SAP proposal is in a state the office can see. scope_event_query
+# scopes that role by the proposal, not the department, so an event without
+# one is invisible to the SDS Office no matter what its status says.
+SDS_EVENT = (
+    "DEMO Institutional Night", "Campus-wide evening the SDS Office signs off.",
+    "14000.00", 35, "pending_institutional_review", "2nd",
 )
 
 PAST_EVENTS = [
@@ -164,6 +175,12 @@ def remove(db) -> None:
             deleted = (db.query(Expense).filter(Expense.event_id.in_(event_ids))
                        .delete(synchronize_session=False))
             print(f"  expenses       {deleted}")
+            # sap_proposals.event_id references events(id) with no ON DELETE
+            # CASCADE, so the proposal has to go before the event it belongs
+            # to or Postgres refuses the delete.
+            deleted = (db.query(SAPProposal).filter(SAPProposal.event_id.in_(event_ids))
+                       .delete(synchronize_session=False))
+            print(f"  proposals      {deleted}")
         print(f"  events         {len(events)}")
         for event in events:
             db.delete(event)
@@ -330,6 +347,41 @@ def seed(db) -> None:
             estimated_cost=Decimal(budget),
         ))
         print(f"  [add]  event {title} ({status})")
+
+    title, description, budget, days_ahead, status, semester = SDS_EVENT
+    if db.query(Event).filter(Event.organization_id == organization.id,
+                              Event.title == title).first() is not None:
+        print(f"  [skip] event {title}")
+    else:
+        when = date.today() + timedelta(days=days_ahead)
+        event = Event(
+            title=title, description=description, status=status,
+            school_year=_school_year(when), semester=semester,
+            # events_academic_metadata_required allows only departmental and
+            # organizational here. There is no "institutional" scope: what
+            # makes this one the SDS Office's is the proposal state, not the
+            # scope. pending_institutional_review is a status, not a scope.
+            event_scope="departmental",
+            organization_id=organization.id, department_id=department.id,
+            proposed_by=officer.id, event_date=when,
+            allocated_budget=Decimal(budget),
+            remaining_budget=Decimal(budget),
+            estimated_cost=Decimal(budget),
+        )
+        db.add(event)
+        db.flush()
+        # pending_sap_review is in SDS_STATES, which is what puts the event
+        # inside scope_event_query's window for the SDS Office. seen_by_sds
+        # reads the state alone, so that is all the visibility needs.
+        #
+        # revision_no stays 0. The sap_delete_only_unsent trigger refuses to
+        # delete any proposal with a non-zero one -- "A proposal sent for
+        # review is kept" -- which is right for a real submission and wrong
+        # for a fixture: it would make the demo data impossible to take back
+        # out, and --remove would fail on it. Nothing the app shows reads
+        # this field; it only decides whether the row may be deleted.
+        db.add(SAPProposal(event_id=event.id, state="pending_sap_review", revision_no=0))
+        print(f"  [add]  event {title} ({status}, proposal sent to SDS)")
 
     db.commit()
 
