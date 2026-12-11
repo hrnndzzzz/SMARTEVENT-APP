@@ -103,10 +103,10 @@ export default function Events() {
                       <span className="mt-0.5 block text-xs capitalize text-muted">{e.event_scope}</span>
                     )}
                   </td>
-                  <td className="tabular py-2.5 pr-4 text-muted">
+                  <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">
                     {e.school_year ?? '—'}{e.semester ? ` · ${e.semester}` : ''}
                   </td>
-                  <td className="tabular py-2.5 pr-4 text-muted">{shortDate(e.event_date)}</td>
+                  <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(e.event_date)}</td>
                   <td className="w-[180px] py-2.5 pr-4">
                     {e.allocated_budget > 0 ? (
                       <>

@@ -151,7 +151,7 @@ export default function Reports() {
           label="Budget used"
           value={r.total_allocated_budget > 0 ? `${spentPct}%` : '—'}
           hint={r.total_allocated_budget > 0
-            ? `${peso(r.total_spent_to_date)} of ${peso(r.total_allocated_budget)}`
+            ? `${peso(r.total_spent_to_date)} of ${peso(r.total_allocated_budget)}, approved events only`
             : 'No budget allocated'}
           tone={spentPct >= 90 ? 'bad' : spentPct >= 75 ? 'warn' : 'neutral'}
         />
@@ -171,7 +171,7 @@ export default function Reports() {
       )}
 
       <Card title="Income and expenses">
-        <TrendChart data={r.trend} period={r.period} />
+        <TrendChart data={r.trend} />
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -184,8 +184,8 @@ export default function Reports() {
                 <TR key={`${s.source_type}-${s.source}`}>
                   <td className="max-w-[180px] truncate py-2.5 pr-4 font-medium" title={s.source}>{s.source}</td>
                   <td className="py-2.5 pr-4 text-muted">{FUND_SOURCE_LABEL[s.source_type]}</td>
-                  <td className="tabular py-2.5 pr-4 text-muted">{s.income_count}</td>
-                  <td className="tabular py-2.5 text-right font-medium">{peso(s.total_income)}</td>
+                  <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{s.income_count}</td>
+                  <td className="tabular whitespace-nowrap py-2.5 text-right font-medium">{peso(s.total_income)}</td>
                 </TR>
               ))}
             </Table>
@@ -234,9 +234,9 @@ export default function Reports() {
                     </span>
                   )}
                 </td>
-                <td className="tabular py-2.5 pr-4 text-muted">{shortDate(e.event_date)}</td>
-                <td className="tabular py-2.5 pr-4 text-muted">{peso(e.total_income)}</td>
-                <td className="tabular py-2.5 pr-4 text-muted">{peso(e.total_expenses)}</td>
+                <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(e.event_date)}</td>
+                <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{peso(e.total_income)}</td>
+                <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{peso(e.total_expenses)}</td>
                 <td className={`tabular py-2.5 pr-4 font-medium ${e.net_balance < 0 ? 'text-bad-600' : ''}`}>
                   {peso(e.net_balance)}
                 </td>
@@ -258,7 +258,7 @@ export default function Reports() {
           <Table head={['Date', 'Description', 'Event', 'Label', 'Amount']}>
             {r.ledger.map((l, i) => (
               <TR key={`${l.occurred_on}-${l.kind}-${i}`}>
-                <td className="tabular py-2.5 pr-4 text-muted">{shortDate(l.occurred_on)}</td>
+                <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(l.occurred_on)}</td>
                 <td className="max-w-[260px] py-2.5 pr-4">
                   <div className="flex items-center gap-1.5">
                     {l.kind === 'income'

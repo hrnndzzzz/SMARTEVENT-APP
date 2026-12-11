@@ -181,7 +181,7 @@ export default function Money() {
                   <tbody>
                     {view.expenses.map((e) => (
                       <tr key={e.id} className="border-b border-line last:border-0">
-                        <td className="max-w-[260px] py-2.5 pr-4">
+                        <td className="max-w-[200px] py-2.5 pr-4">
                           <div className="flex items-center gap-1.5">
                             {e.is_flagged && (
                               <AlertTriangle
@@ -202,12 +202,12 @@ export default function Money() {
                           )}
                         </td>
                         <td className="py-2.5 pr-4 text-muted">{view.categoryName.get(e.category_id) ?? '—'}</td>
-                        <td className="max-w-[160px] truncate py-2.5 pr-4 text-muted">
+                        <td className="max-w-[130px] truncate py-2.5 pr-4 text-muted">
                           {e.event_id ? view.eventTitle.get(e.event_id) ?? 'Unknown event' : 'General fund'}
                         </td>
-                        <td className="tabular py-2.5 pr-4 text-muted">{shortDate(e.expense_date)}</td>
-                        <td className="tabular py-2.5 pr-4 text-right font-medium">{peso(e.amount)}</td>
-                        <td className="py-2.5 text-right">
+                        <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(e.expense_date)}</td>
+                        <td className="tabular whitespace-nowrap py-2.5 pr-4 text-right font-medium">{peso(e.amount)}</td>
+                        <td className="whitespace-nowrap py-2.5 text-right">
                           <StatusPill tone={STATUS[e.status].tone}>{STATUS[e.status].label}</StatusPill>
                         </td>
                       </tr>
@@ -238,11 +238,11 @@ export default function Money() {
                         <div className="mt-0.5 truncate text-xs text-muted" title={i.purpose}>{i.purpose}</div>
                       </td>
                       <td className="py-2.5 pr-4 text-muted">{FUND_SOURCE_LABEL[i.source_type]}</td>
-                      <td className="max-w-[160px] truncate py-2.5 pr-4 text-muted">
+                      <td className="max-w-[130px] truncate py-2.5 pr-4 text-muted">
                         {i.event_id ? view.eventTitle.get(i.event_id) ?? 'Unknown event' : 'General fund'}
                       </td>
-                      <td className="tabular py-2.5 pr-4 text-muted">{shortDate(i.received_on)}</td>
-                      <td className="tabular py-2.5 text-right font-medium">{peso(i.amount)}</td>
+                      <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(i.received_on)}</td>
+                      <td className="tabular whitespace-nowrap py-2.5 text-right font-medium">{peso(i.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

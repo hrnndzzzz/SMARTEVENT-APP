@@ -78,7 +78,7 @@ export default function Letters() {
                   <td className="max-w-[200px] truncate py-2.5 pr-4 text-muted" title={event?.title}>
                     {event?.title ?? 'Event not visible to you'}
                   </td>
-                  <td className="tabular py-2.5 pr-4 text-muted">{shortDate(l.created_at)}</td>
+                  <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(l.created_at)}</td>
                   <td className="py-2.5 text-right">
                     {event
                       ? <StatusPill tone={EVENT_STATUS[event.status].tone}>{EVENT_STATUS[event.status].label}</StatusPill>

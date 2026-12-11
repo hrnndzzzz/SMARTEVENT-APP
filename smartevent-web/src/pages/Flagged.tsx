@@ -127,7 +127,7 @@ export default function Flagged() {
                 <td className="max-w-[150px] truncate py-2.5 pr-4 text-muted">
                   {e.event_id ? view.eventTitle.get(e.event_id) ?? 'Unknown event' : 'General fund'}
                 </td>
-                <td className="tabular py-2.5 pr-4 text-muted">{shortDate(e.expense_date)}</td>
+                <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(e.expense_date)}</td>
                 <td className="py-2.5 text-right">
                   <div className="tabular font-medium">{peso(e.amount)}</div>
                   <StatusPill tone={e.status === 'approved' ? 'ok' : e.status === 'rejected' ? 'bad' : 'warn'}>

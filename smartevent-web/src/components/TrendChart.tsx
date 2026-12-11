@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TrendPoint, ReportPeriod } from '../api/types'
+import type { TrendPoint } from '../api/types'
 import { peso } from './ui'
 
 /* Income against expenses per period. Grouped bars rather than two lines:
@@ -44,8 +44,7 @@ const compact = (n: number) =>
   : Math.abs(n) >= 1_000 ? `${Math.round(n / 1_000)}k`
   : String(Math.round(n))
 
-export default function TrendChart({ data, period }: { data: TrendPoint[]; period: ReportPeriod }) {
-  const label = (b: string) => bucketLabel(b, period)
+export default function TrendChart({ data }: { data: TrendPoint[] }) {
   const [hover, setHover] = useState<number | null>(null)
 
   if (data.length === 0) {
@@ -62,7 +61,8 @@ export default function TrendChart({ data, period }: { data: TrendPoint[]; perio
   const y = (v: number) => PAD.top + plotH - (v / max) * plotH
   const groupCenter = (i: number) => PAD.left + groupW * i + groupW / 2
 
-  const ticks = [0, 0.5, 1].map((f) => f * max)
+  const ticks = [...new Set([0, 0.5, 1].map((f) => f * max).map((t) => compact(t)))]
+    .map((text) => ({ text, value: [0, 0.5, 1].map((f) => f * max).find((t) => compact(t) === text)! }))
   const active = hover === null ? null : data[hover]
 
   return (
@@ -96,16 +96,16 @@ export default function TrendChart({ data, period }: { data: TrendPoint[]; perio
           onMouseLeave={() => setHover(null)}
         >
           {ticks.map((t) => (
-            <g key={t}>
+            <g key={t.text}>
               <line
-                x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)}
+                x1={PAD.left} x2={W - PAD.right} y1={y(t.value)} y2={y(t.value)}
                 stroke="var(--color-line)" strokeWidth={1}
               />
               <text
-                x={PAD.left - 8} y={y(t) + 4} textAnchor="end"
+                x={PAD.left - 8} y={y(t.value) + 4} textAnchor="end"
                 className="fill-[var(--color-muted)] text-[11px]"
               >
-                {compact(t)}
+                {t.text}
               </text>
             </g>
           ))}
@@ -149,14 +149,12 @@ export default function TrendChart({ data, period }: { data: TrendPoint[]; perio
   )
 }
 
-/** Buckets arrive as YYYY-MM-DD for weekly AND monthly periods, and YYYY-MM
-    for academic ones -- so the day part alone cannot tell them apart. A
-    monthly bucket labelled "01 Jun" reads as a single day, which is why the
-    period has to come in from the caller. */
-function bucketLabel(bucket: string, period: ReportPeriod) {
+/** Weekly and monthly periods both bucket by DAY and arrive as YYYY-MM-DD;
+    academic periods bucket by month and arrive as YYYY-MM. The shape of the
+    string is therefore the whole answer -- labelling a monthly report by its
+    month collapses every day in it to the same label. */
+function label(bucket: string) {
   const [yy, mm, dd] = bucket.split('-')
   const month = new Date(Number(yy), Number(mm) - 1, 1).toLocaleDateString('en-PH', { month: 'short' })
-  // Only a weekly bucket names a day: it is the week beginning that date.
-  if (period === 'weekly' && dd) return `${dd} ${month}`
-  return `${month} ${yy.slice(2)}`
+  return dd ? `${Number(dd)} ${month}` : `${month} ${yy.slice(2)}`
 }

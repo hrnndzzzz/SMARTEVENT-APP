@@ -149,7 +149,7 @@ export default function Dashboard() {
                         <span className="block truncate font-medium" title={e.title}>{e.title}</span>
                       </td>
                       <td className="max-w-[140px] truncate py-2.5 pr-4 text-muted">{view.organizationFor(e)}</td>
-                      <td className="tabular py-2.5 pr-4 text-muted">{shortDate(e.event_date)}</td>
+                      <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(e.event_date)}</td>
                       <td className="py-2.5 text-right">
                         <StatusPill tone={EVENT_STATUS[e.status].tone}>{EVENT_STATUS[e.status].label}</StatusPill>
                       </td>

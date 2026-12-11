@@ -132,7 +132,7 @@ export default function Inventory() {
                       </span>
                     ) : '—'}
                   </td>
-                  <td className="tabular py-2.5 pr-4 text-muted">{shortDate(i.created_at)}</td>
+                  <td className="tabular whitespace-nowrap py-2.5 pr-4 text-muted">{shortDate(i.created_at)}</td>
                   <td className="py-2.5 text-right">
                     <span className={`tabular font-medium ${low ? 'text-warn-600' : ''}`}>
                       {i.quantity} {i.unit}
