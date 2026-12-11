@@ -4,6 +4,11 @@ import Shell from './components/Shell'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Money from './pages/Money'
+import Events from './pages/Events'
+import Inventory from './pages/Inventory'
+import Reports from './pages/Reports'
+import Flagged from './pages/Flagged'
+import Letters from './pages/Letters'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 
 /* The whole tree lives here rather than in main.tsx so react-refresh has a
@@ -12,17 +17,6 @@ import { AuthProvider, useAuth } from './auth/AuthContext'
    left components reading a stale context — which surfaced as
    "useAuth must be used inside AuthProvider" even though the provider was
    right there. Keep main.tsx free of components. */
-
-function Soon({ name }: { name: string }) {
-  return (
-    <div className="rounded-[10px] border border-dashed border-line bg-surface px-6 py-16 text-center">
-      <h2 className="text-sm font-semibold">{name}</h2>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
-        Not built yet. Money and the dashboard set the pattern this screen will follow.
-      </p>
-    </div>
-  )
-}
 
 /** Nothing renders until /me has answered. Flashing the app and then
     bouncing to login is worse than a brief spinner. */
@@ -46,12 +40,12 @@ export default function App() {
         <Routes>
           <Route element={<Gate />}>
             <Route index element={<Dashboard />} />
-            <Route path="events" element={<Soon name="Events" />} />
+            <Route path="events" element={<Events />} />
             <Route path="money" element={<Money />} />
-            <Route path="inventory" element={<Soon name="Inventory" />} />
-            <Route path="reports" element={<Soon name="Reports" />} />
-            <Route path="flagged" element={<Soon name="Flagged expenses" />} />
-            <Route path="letters" element={<Soon name="Proposal letters" />} />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="reports" element={<Reports />} />
+            <Route path="flagged" element={<Flagged />} />
+            <Route path="letters" element={<Letters />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

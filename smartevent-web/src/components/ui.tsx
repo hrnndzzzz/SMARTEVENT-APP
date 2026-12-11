@@ -115,3 +115,74 @@ export const shortDate = (iso: string | null) =>
         day: 'numeric', month: 'short', year: 'numeric',
       })
     : '—'
+
+/** The filter control used across Events, Inventory and Reports. Rendered
+    as real radios so arrow keys and screen readers work, which a row of
+    buttons does not give you. */
+export function Segmented<T extends string>({
+  value, onChange, options, name,
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: { value: T; label: string; count?: number }[]
+  name: string
+}) {
+  return (
+    <div role="radiogroup" aria-label={name} className="flex items-center gap-0.5 rounded-md bg-canvas p-0.5">
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <button
+            key={o.value}
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.value)}
+            className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              on ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,0.06)]' : 'text-muted hover:text-ink'
+            }`}
+          >
+            {o.label}
+            {o.count !== undefined && (
+              <span className={`tabular text-[11px] ${on ? 'text-muted' : 'text-muted/70'}`}>{o.count}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function PageHead({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <p className="mt-0.5 text-sm text-muted">{hint ?? ' '}</p>
+      </div>
+      {action}
+    </div>
+  )
+}
+
+/** Table scaffolding, so every screen's columns line up and scroll the
+    same way on a narrow window. */
+export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-xs text-muted">
+            {head.map((h, i) => (
+              <th key={h} className={`pb-2 font-medium ${i === head.length - 1 ? 'text-right' : ''}`}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+export const TR = ({ children }: { children: ReactNode }) => (
+  <tr className="border-b border-line last:border-0">{children}</tr>
+)
