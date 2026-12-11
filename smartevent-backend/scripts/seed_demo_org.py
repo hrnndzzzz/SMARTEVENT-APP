@@ -40,7 +40,7 @@ import sys
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from app.database import SessionLocal
 from app.models import Category, Department, Event, Expense, Organization, User
@@ -48,7 +48,14 @@ from app.security import hash_password
 
 ORG_CODE = "DEMO-ORG"
 ORG_NAME = "DEMO Society for Demonstrations"
-EMAIL_DOMAIN = "demo.smartevent.local"
+#   .local is reserved for mDNS, and EmailStr refuses it as a special-use
+#   name. UserOut.email is an EmailStr, so a demo account seeded under the
+#   old domain made /auth/me answer 500 -- sign-in succeeded and the client
+#   then failed to read who had signed in. A subdomain of the project's own
+#   domain validates, cannot reach a stranger, and still reads as a demo.
+EMAIL_DOMAIN = "demo.smartevent.date"
+LEGACY_EMAIL_DOMAINS = ("demo.smartevent.local",)
+ALL_EMAIL_DOMAINS = (EMAIL_DOMAIN, *LEGACY_EMAIL_DOMAINS)
 
 # Only roles that survive the treasurer/signatory removal.
 ACCOUNTS = [
@@ -105,7 +112,25 @@ def _password() -> str:
 
 
 def _demo_users(db):
-    return db.query(User).filter(User.email.like(f"%@{EMAIL_DOMAIN}")).all()
+    """Legacy domains included, so --remove and --show still reach accounts
+    seeded before the domain changed."""
+    return db.query(User).filter(
+        or_(*[User.email.like(f"%@{domain}") for domain in ALL_EMAIL_DOMAINS])
+    ).all()
+
+
+def _migrate_legacy_emails(db) -> None:
+    """Move any account still on a legacy domain across, rather than leaving
+    it broken or seeding a duplicate beside it."""
+    moved = 0
+    for user in _demo_users(db):
+        local, _, domain = user.email.rpartition("@")
+        if domain in LEGACY_EMAIL_DOMAINS:
+            user.email = f"{local}@{EMAIL_DOMAIN}"
+            moved += 1
+    if moved:
+        db.commit()
+        print(f"Moved {moved} demo account{'' if moved == 1 else 's'} to @{EMAIL_DOMAIN}.\n")
 
 
 def _org(db):
@@ -291,6 +316,8 @@ def main() -> None:
 
     db = SessionLocal()
     try:
+        # Every mode needs the accounts under one domain first.
+        _migrate_legacy_emails(db)
         if args.remove:
             remove(db)
         elif args.show:
