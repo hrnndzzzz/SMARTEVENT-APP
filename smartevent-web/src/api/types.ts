@@ -71,11 +71,25 @@ export interface EventSummary {
   title: string
   status: EventStatus
   category_id: string | null
+  organization_id: string | null
+  department_id: string | null
+  /** Who proposed it. Needed to exclude a reviewer's own submissions from
+      their queue — the backend refuses self-review. */
+  proposed_by: string
   school_year: string | null
+  semester: '1st' | '2nd' | 'summer' | null
   event_date: string | null
   estimated_cost: number
   allocated_budget: number
   remaining_budget: number
+  created_at: string
+}
+
+export interface Organization {
+  id: string
+  code: string
+  name: string
+  department_id: string | null
 }
 
 export const FUND_SOURCE_LABEL: Record<FundSource, string> = {

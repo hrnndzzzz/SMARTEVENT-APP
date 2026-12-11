@@ -3,15 +3,21 @@ import { api, tokens, login as apiLogin, logout as apiLogout } from '../api/clie
 
 export type Role = 'officer' | 'adviser' | 'sds_staff' | 'admin' | 'super_admin'
 
+/** Mirrors UserOut in app/schemas.py. */
 export interface User {
   id: string
   full_name: string
   email: string
   role: Role
   position: string | null
+  department_id: string | null
+  organization_id: string | null
   organization_name: string | null
   department_name: string | null
+  is_active: boolean
+  is_suspended: boolean
   must_change_password: boolean
+  created_at: string
 }
 
 interface AuthValue {

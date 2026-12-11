@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { useQuery } from '../api/useQuery'
 import type { Category, Expense, Income, EventSummary, ExpenseStatus } from '../api/types'
 import { FUND_SOURCE_LABEL } from '../api/types'
+import { budgetTotals, meterTone } from '../lib/derive'
 import { Card, StatTile, StatusPill, Meter, Skeleton, ErrorNote, Empty, peso, shortDate } from '../components/ui'
 
 /* The section the panel called the weakest. Their objection was not that
@@ -45,16 +46,16 @@ export default function Money() {
     const eventTitle = new Map(events.map((e) => [e.id, e.title]))
     const categoryName = new Map(categories.map((c) => [c.id, c.name]))
 
-    const allocated = categories.reduce((s, c) => s + c.allocated_budget, 0)
-    const remaining = categories.reduce((s, c) => s + c.remaining_budget, 0)
+    const budget = budgetTotals(categories)
 
     return {
       categories,
       events,
       eventTitle,
       categoryName,
-      allocated,
-      spent: allocated - remaining,
+      allocated: budget.allocated,
+      spent: budget.spent,
+      pct: budget.pct,
       received: incomes.reduce((s, i) => s + i.amount, 0),
       pending: expenses.filter((e) => e.status === 'pending'),
       flagged: expenses.filter((e) => e.is_flagged),
@@ -87,7 +88,6 @@ export default function Money() {
   }
 
   const pendingTotal = view.pending.reduce((s, e) => s + e.amount, 0)
-  const pct = view.allocated > 0 ? Math.round((view.spent / view.allocated) * 100) : 0
 
   return (
     <div className="space-y-5">
@@ -102,8 +102,8 @@ export default function Money() {
         <StatTile
           label="Spent"
           value={peso(view.spent)}
-          hint={view.allocated > 0 ? `${pct}% of allocation` : 'No budget allocated yet'}
-          tone={pct >= 90 ? 'bad' : pct >= 75 ? 'warn' : 'neutral'}
+          hint={view.allocated > 0 ? `${view.pct}% of allocation` : 'No budget allocated yet'}
+          tone={meterTone(view.pct)}
         />
         <StatTile
           label="Income received"
