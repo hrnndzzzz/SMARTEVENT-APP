@@ -38,7 +38,10 @@ export function StatTile({
   return (
     <div className="rounded-[10px] border border-line bg-surface px-5 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
       <div className="text-[13px] text-muted">{label}</div>
-      <div className={`tabular mt-1.5 text-[26px] font-semibold leading-none tracking-tight ${valueTone}`}>
+      {/* Peso amounts run long — ₱103,000.00 overflowed a two-up card at
+          26px. Scaled by width rather than truncated: a clipped figure on a
+          money screen is worse than a smaller one. */}
+      <div className={`tabular mt-1.5 text-[21px] leading-none font-semibold tracking-tight xl:text-[25px] ${valueTone}`}>
         {value}
       </div>
       {hint && <div className="mt-1.5 text-xs text-muted">{hint}</div>}
