@@ -305,6 +305,7 @@ class NotificationOut(BaseModel):
 
 class EventOut(BaseModel):
     organization_id: uuid.UUID | None = None
+    organization_name: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID

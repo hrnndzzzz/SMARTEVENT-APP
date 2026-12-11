@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "smartevent-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "smartevent-web", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}

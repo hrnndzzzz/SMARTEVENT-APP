@@ -140,6 +140,21 @@ class Event(OrganizationScoped, Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now())
 
     category = relationship("Category")
+    # selectin, not the default lazy load: an event list is read per request
+    # and a lazy relationship would fetch the organization once per row.
+    # This is one extra query for the whole result set instead.
+    organization = relationship("Organization", lazy="selectin")
+
+    @property
+    def organization_name(self):
+        """Who the event belongs to, named.
+
+        Only admins may read /organizations, so every other role used to
+        have no way to name the organization on an event it can see. The
+        SDS Office reads events across organizations and belongs to none
+        itself, which left it with nothing to show at all.
+        """
+        return self.organization.name if self.organization is not None else None
 
 
 class RequirementPreset(Base):
