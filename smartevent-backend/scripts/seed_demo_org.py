@@ -205,7 +205,7 @@ def show(db) -> None:
         user.must_change_password = False
         user.login_failed_attempts = 0
         user.login_locked_until = None
-        print(f"  {user.role:<8} {user.email:<34} {password}")
+        print(f"  {user.role:<9} {user.email:<36} {password}")
     db.commit()
     print()
 
@@ -245,7 +245,7 @@ def seed(db) -> None:
             )
             db.add(user)
             db.flush()
-            print(f"  [add]  {role:<8} {email}")
+            print(f"  [add]   {role:<9} {email}")
         else:
             # Topping up an existing seed: the hash cannot be read back, so
             # the only way to hand over a working password is to set a new one.
@@ -255,7 +255,7 @@ def seed(db) -> None:
             user.is_suspended = False
             user.login_failed_attempts = 0
             user.login_locked_until = None
-            print(f"  [reset] {role:<7} {email}")
+            print(f"  [reset] {role:<9} {email}")
         accounts[role] = user
         issued.append((role, email, password))
 
@@ -335,7 +335,7 @@ def seed(db) -> None:
 
     print("\nDemo accounts — write these down, they are printed once:\n")
     for role, email, password in issued:
-        print(f"  {role:<8} {email:<34} {password}")
+        print(f"  {role:<9} {email:<36} {password}")
     print("""
 All of it is prefixed DEMO. To take it back out:
 
