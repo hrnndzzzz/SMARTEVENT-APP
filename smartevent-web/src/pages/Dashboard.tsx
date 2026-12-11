@@ -58,10 +58,15 @@ export default function Dashboard() {
       // should lead with what still needs moving.
       rows: [...inProgress, ...events.filter((e) => !isInProgress(e.status))].slice(0, 6),
       total: events.length,
+      // /organizations is admin-only, so for everyone else the name comes
+      // from the reader's own account -- but only for a row that really is
+      // theirs. An adviser or officer only ever reads their own
+      // organization's rows, so that covers them; SDS staff read proposals
+      // across organizations, and naming those after the reader's own would
+      // be a lie. Unknown stays unknown.
       organizationFor: (e: EventSummary) =>
         (e.organization_id ? orgName.get(e.organization_id) : null) ??
         (e.organization_id && e.organization_id === user.organization_id ? user.organization_name : null) ??
-        user.organization_name ??
         '—',
     }
   }, [q.data, user])

@@ -25,7 +25,10 @@ const FILTERS: { value: Filter; label: string; match: (s: EventStatus) => boolea
 ]
 
 export default function Events() {
-  const [filter, setFilter] = useState<Filter>('in_progress')
+  // null means the reader has not picked a tab yet, so the page may choose
+  // one for them. Once they click, their choice stands -- including a click
+  // on an empty tab.
+  const [chosen, setChosen] = useState<Filter | null>(null)
   const [year, setYear] = useState<string>('all')
 
   const q = useQuery(() => api.get<EventSummary[]>('/events'), [])
@@ -34,9 +37,16 @@ export default function Events() {
     if (!q.data) return null
     const years = [...new Set(q.data.map((e) => e.school_year).filter((y): y is string => !!y))].sort().reverse()
     const byYear = year === 'all' ? q.data : q.data.filter((e) => e.school_year === year)
+    const counts = Object.fromEntries(FILTERS.map((f) => [f.value, byYear.filter((e) => f.match(e.status)).length]))
+    // Lead with the pipeline, which is what a reviewer came to see. But an
+    // adviser whose events have all settled would then land on "Nothing
+    // here" while the header says they have several, so in that case open
+    // on All instead.
+    const filter: Filter = chosen ?? (counts.in_progress === 0 && byYear.length > 0 ? 'all' : 'in_progress')
     return {
       years,
-      counts: Object.fromEntries(FILTERS.map((f) => [f.value, byYear.filter((e) => f.match(e.status)).length])),
+      filter,
+      counts,
       // Newest first. Events without a date sort last rather than first,
       // which is what a null date would otherwise do.
       rows: byYear
@@ -44,7 +54,7 @@ export default function Events() {
         .sort((a, b) => (b.event_date ?? '').localeCompare(a.event_date ?? '')),
       total: byYear.length,
     }
-  }, [q.data, filter, year])
+  }, [q.data, chosen, year])
 
   if (q.loading) {
     return <div className="space-y-5"><PageHead title="Events" /><Card><Skeleton rows={8} /></Card></div>
@@ -83,8 +93,8 @@ export default function Events() {
         action={
           <Segmented
             name="Status"
-            value={filter}
-            onChange={setFilter}
+            value={view.filter}
+            onChange={setChosen}
             options={FILTERS.map((f) => ({ value: f.value, label: f.label, count: view.counts[f.value] }))}
           />
         }
