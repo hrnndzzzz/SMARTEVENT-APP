@@ -37,6 +37,7 @@ import argparse
 import secrets
 import string
 import sys
+from pathlib import Path
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -129,6 +130,35 @@ def _school_year(day: date) -> str:
     return f"{start}-{start + 1}"
 
 
+# The web app's dev-only quick login reads the current demo passwords from
+# here. Writing them is the whole point: every run of this script reissues
+# every password, so anything hard-coded in the client would be wrong by
+# the second reseed. .env.* is gitignored, Vite exposes only VITE_ names to
+# the browser, and the component that reads them is dropped from production
+# builds. --remove deletes the file, so taking the demo data out takes the
+# passwords with it.
+WEB_ENV = Path(__file__).resolve().parents[2] / "smartevent-web" / ".env.local"
+
+
+def _write_web_env(issued) -> None:
+    """issued: (role, email, password) triples, as seed() and show() collect them."""
+    if not WEB_ENV.parent.is_dir():
+        return
+    body = "\n".join(f"VITE_DEMO_{role.upper()}={password}" for role, _e, password in issued)
+    WEB_ENV.write_text(
+        "# Written by scripts/seed_demo_org.py -- gitignored, development only.\n"
+        "# Delete it freely: the sign-in screen just stops offering the buttons.\n\n"
+        + body + "\n"
+    )
+    print(f"Quick login refreshed: {WEB_ENV}\n")
+
+
+def _clear_web_env() -> None:
+    if WEB_ENV.exists():
+        WEB_ENV.unlink()
+        print(f"  [del]  {WEB_ENV.name} (quick login passwords)")
+
+
 def _password() -> str:
     """Readable enough to type off a screen, long enough not to be guessed."""
     alphabet = string.ascii_lowercase + string.digits
@@ -205,6 +235,7 @@ def remove(db) -> None:
         db.delete(organization)
         print(f"  organization   {ORG_CODE}")
 
+    _clear_web_env()
     db.commit()
     print("\nRemoved. Nothing outside the DEMO prefix was touched.\n")
 
@@ -216,8 +247,10 @@ def show(db) -> None:
         print("No demo accounts exist yet. Run without --remove or --show to make them.")
         return
     print("\nDemo accounts — new passwords, the previous ones stop working:\n")
+    issued = []
     for user in sorted(users, key=lambda u: u.role):
         password = _password()
+        issued.append((user.role, user.email, password))
         user.password_hash = hash_password(password)
         user.must_change_password = False
         user.login_failed_attempts = 0
@@ -225,6 +258,7 @@ def show(db) -> None:
         print(f"  {user.role:<9} {user.email:<36} {password}")
     db.commit()
     print()
+    _write_web_env(issued)
 
 
 def seed(db) -> None:
@@ -388,6 +422,8 @@ def seed(db) -> None:
     print("\nDemo accounts — write these down, they are printed once:\n")
     for role, email, password in issued:
         print(f"  {role:<9} {email:<36} {password}")
+    print()
+    _write_web_env(issued)
     print("""
 All of it is prefixed DEMO. To take it back out:
 

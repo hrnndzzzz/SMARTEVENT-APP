@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError } from '../api/client'
+import QuickLogin from '../components/QuickLogin'
+import { useHold } from '../lib/useHold'
 
 /* Follows the SMARTEVENT Admin Figma: a single centred column on a plain
    canvas, the wordmark above the form, one primary action. The reveal
@@ -16,6 +18,13 @@ export default function Login() {
   const [reveal, setReveal] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  /* Hold the wordmark to reveal the demo accounts, the way the Flutter
+     sign-in screen hides demo mode behind a hold on its heading. Nothing
+     marks it: somebody who does not know it is there should not find it
+     by looking, and somebody who does needs no label. */
+  const [demoOpen, setDemoOpen] = useState(false)
+  const hold = useHold(useCallback(() => { setDemoOpen(true) }, []))
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -34,7 +43,12 @@ export default function Login() {
     <div className="grid min-h-screen place-items-center px-4">
       <div className="w-full max-w-[380px]">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-navy-600 text-base font-bold text-white">
+          <div
+            {...hold.bind}
+            className={`mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-navy-600 text-base font-bold text-white transition-transform ${
+              hold.holding ? 'scale-95' : ''
+            }`}
+          >
             SE
           </div>
           <h1 className="text-xl font-semibold tracking-tight">
@@ -103,6 +117,8 @@ export default function Login() {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+
+        <QuickLogin open={demoOpen} />
 
         <p className="mt-5 text-center text-xs text-muted">
           2026 SMARTEVENT · College of Information Technology and Engineering
