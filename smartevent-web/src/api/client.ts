@@ -87,8 +87,56 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
+/* Two small maps, neither of them a cache.
+
+   `pending` makes identical GETs that are in flight at the same moment
+   share one request. In development StrictMode mounts every effect twice,
+   so each screen was firing its queries twice and the two identical
+   queries then queued behind each other on the same pooled connection --
+   measured at 730ms for the first set and up to 1990ms for the duplicate.
+
+   `prefetched` holds a response fetched before the UI asked for it. The
+   first caller to ask for that path gets it and the entry is dropped, so
+   there is no TTL to reason about, nothing goes stale, and a later
+   navigation or a reload() always goes to the network. */
+const pending = new Map<string, Promise<unknown>>()
+const prefetched = new Map<string, Promise<unknown>>()
+
+function get<T>(path: string): Promise<T> {
+  const ready = prefetched.get(path)
+  if (ready) {
+    prefetched.delete(path)
+    return ready as Promise<T>
+  }
+
+  const live = pending.get(path)
+  if (live) return live as Promise<T>
+
+  const p = request<T>(path)
+  pending.set(path, p)
+  const done = () => { if (pending.get(path) === p) pending.delete(path) }
+  p.then(done, done)
+  return p
+}
+
+/** Start a request now and keep its result for whoever asks first.
+
+    The sign-in gate holds rendering until /auth/me answers -- about 580ms
+    in which nothing else was being fetched, because no screen had mounted
+    to ask. These run in that gap instead. A rejection is held too and
+    reaches the caller normally; the extra `catch` only stops Node and the
+    browser reporting it as unhandled while it sits here unclaimed. */
+export function prefetch(paths: string[]) {
+  for (const path of paths) {
+    if (prefetched.has(path) || pending.has(path)) continue
+    const p = get<unknown>(path)
+    prefetched.set(path, p)
+    p.catch(() => {})
+  }
+}
+
 export const api = {
-  get:  <T>(path: string) => request<T>(path),
+  get,
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, {
       method: 'POST',
