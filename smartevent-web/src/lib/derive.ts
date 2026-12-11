@@ -65,6 +65,14 @@ export function awaitingAction(
     return { count: ev.length + ex.length, hint: queueHint(ev.length, 'proposal', ex.length, 'expense') }
   }
 
+  // The SDS Office proposes nothing, so the officer branch below would
+  // always read 0 for it. What waits on the SDS Office is the institutional
+  // review stage, which is the only stage it acts on.
+  if (role === 'sds_staff') {
+    const ev = events.filter((e) => e.status === 'pending_institutional_review')
+    return { count: ev.length, hint: queueHint(ev.length, 'proposal', 0, '') }
+  }
+
   const drafts = events.filter((e) => e.status === 'draft' && e.proposed_by === userId)
   const sentBack = events.filter((e) => e.status === 'rejected' && e.proposed_by === userId)
   return { count: drafts.length + sentBack.length, hint: queueHint(drafts.length, 'draft', sentBack.length, 'to revise') }

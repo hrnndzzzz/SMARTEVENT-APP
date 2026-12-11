@@ -4,6 +4,7 @@ import { ArrowRight, AlertTriangle } from 'lucide-react'
 import { api, ApiError } from '../api/client'
 import { useQuery } from '../api/useQuery'
 import { useAuth } from '../auth/AuthContext'
+import { hasFinancialAccess } from '../auth/roles'
 import type { Category, Expense, EventSummary, Organization } from '../api/types'
 import { EVENT_STATUS, isInProgress, budgetTotals, meterTone, awaitingAction } from '../lib/derive'
 import {
@@ -18,6 +19,12 @@ import {
 export default function Dashboard() {
   const { user } = useAuth()
 
+  // The SDS Office is refused operational data outright by
+  // require_operational_read, so asking for budgets on its behalf turned
+  // its own landing page into "Your role does not have access to this
+  // data." It reads proposals across organizations; it has no budgets.
+  const financial = !user || hasFinancialAccess(user.role)
+
   const q = useQuery(async () => {
     // All four together. /organizations used to be awaited after the other
     // three and put its whole round trip on the end of the critical path --
@@ -28,8 +35,8 @@ export default function Dashboard() {
     // from /auth/me instead, which covers every event they can see. Any
     // other error still propagates.
     const [categories, expenses, events, organizations] = await Promise.all([
-      api.get<Category[]>('/categories'),
-      api.get<Expense[]>('/expenses'),
+      financial ? api.get<Category[]>('/categories') : Promise.resolve<Category[]>([]),
+      financial ? api.get<Expense[]>('/expenses') : Promise.resolve<Expense[]>([]),
       api.get<EventSummary[]>('/events'),
       api.get<Organization[]>('/organizations').catch((e) => {
         if (e instanceof ApiError && (e.status === 403 || e.status === 401)) return [] as Organization[]
@@ -37,7 +44,7 @@ export default function Dashboard() {
       }),
     ])
     return { categories, expenses, events, organizations }
-  }, [])
+  }, [financial])
 
   const view = useMemo(() => {
     if (!q.data || !user) return null
@@ -75,14 +82,16 @@ export default function Dashboard() {
     return (
       <div className="space-y-5">
         <Greeting />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className={`grid gap-4 sm:grid-cols-2 ${financial ? 'xl:grid-cols-4' : ''}`}>
+          {Array.from({ length: financial ? 4 : 2 }).map((_, i) => (
             <div key={i} className="h-[104px] animate-pulse rounded-[10px] border border-line bg-surface" />
           ))}
         </div>
-        <div className="grid gap-5 lg:grid-cols-3">
-          <Card title="Proposals in progress" className="lg:col-span-2"><Skeleton rows={5} /></Card>
-          <Card title="Budget by category"><Skeleton rows={3} /></Card>
+        <div className={`grid gap-5 ${financial ? 'lg:grid-cols-3' : ''}`}>
+          <Card title="Proposals in progress" className={financial ? 'lg:col-span-2' : ''}>
+            <Skeleton rows={5} />
+          </Card>
+          {financial && <Card title="Budget by category"><Skeleton rows={3} /></Card>}
         </div>
       </div>
     )
@@ -101,36 +110,48 @@ export default function Dashboard() {
     <div className="space-y-5">
       <Greeting summary={summarize(view.queue.count, view.flagged.length, view.tight.length)} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile
-          label="Allocated budget"
-          value={peso(view.budget.allocated)}
-          hint={`Across ${view.categories.length} ${view.categories.length === 1 ? 'category' : 'categories'}`}
-        />
-        <StatTile
-          label="Spent"
-          value={peso(view.budget.spent)}
-          hint={view.budget.allocated > 0 ? `${view.budget.pct}% of allocation` : 'No budget allocated yet'}
-          tone={meterTone(view.budget.pct)}
-        />
+      <div className={`grid gap-4 sm:grid-cols-2 ${financial ? 'xl:grid-cols-4' : ''}`}>
+        {financial && (
+          <>
+            <StatTile
+              label="Allocated budget"
+              value={peso(view.budget.allocated)}
+              hint={`Across ${view.categories.length} ${view.categories.length === 1 ? 'category' : 'categories'}`}
+            />
+            <StatTile
+              label="Spent"
+              value={peso(view.budget.spent)}
+              hint={view.budget.allocated > 0 ? `${view.budget.pct}% of allocation` : 'No budget allocated yet'}
+              tone={meterTone(view.budget.pct)}
+            />
+          </>
+        )}
         <StatTile
           label="Awaiting your action"
           value={String(view.queue.count)}
           hint={view.queue.hint}
           tone={view.queue.count ? 'warn' : 'neutral'}
         />
-        <StatTile
-          label="Flagged expenses"
-          value={String(view.flagged.length)}
-          hint={view.flagged.length ? view.flagged[0].flag_reason ?? 'Needs review' : 'Nothing flagged'}
-          tone={view.flagged.length ? 'bad' : 'neutral'}
-        />
+        {financial ? (
+          <StatTile
+            label="Flagged expenses"
+            value={String(view.flagged.length)}
+            hint={view.flagged.length ? view.flagged[0].flag_reason ?? 'Needs review' : 'Nothing flagged'}
+            tone={view.flagged.length ? 'bad' : 'neutral'}
+          />
+        ) : (
+          <StatTile
+            label="Proposals you can read"
+            value={String(view.total)}
+            hint="Sent on by the Dean"
+          />
+        )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className={`grid gap-5 ${financial ? 'lg:grid-cols-3' : ''}`}>
         <Card
           title="Proposals in progress"
-          className="lg:col-span-2"
+          className={financial ? 'lg:col-span-2' : ''}
           action={
             <Link to="/events" className="flex items-center gap-1 text-xs font-medium text-navy-600 hover:text-navy-700">
               View all{view.total > view.rows.length ? ` (${view.total})` : ''} <ArrowRight size={13} />
@@ -169,6 +190,7 @@ export default function Dashboard() {
           )}
         </Card>
 
+        {financial && (
         <Card
           title="Budget by category"
           action={
@@ -216,6 +238,7 @@ export default function Dashboard() {
             </>
           )}
         </Card>
+        )}
       </div>
     </div>
   )

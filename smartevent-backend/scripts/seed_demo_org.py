@@ -62,6 +62,11 @@ ACCOUNTS = [
     ("officer", "Demo Officer", "DEMO Officer (Treasurer)"),
     ("adviser", "Demo Adviser", "DEMO Moderator"),
     ("admin", "Demo Dean", "DEMO Dean"),
+    # The SDS Office reads proposals across organizations once the Dean has
+    # approved them, and is refused operational data outright. It is the
+    # only seeded role scoped that way, so leaving it out meant no demo
+    # could show what that role actually sees.
+    ("sds_staff", "Demo SDS Officer", "DEMO SDS Office"),
 ]
 
 CATEGORIES = [
@@ -82,6 +87,14 @@ CATEGORIES = [
 # remainder — an overspent event cannot be represented here at all. The
 # ratios are uneven on purpose, so the budget suggestion has a spread to
 # reason from rather than one flat percentage.
+# One event still moving through the chain, so the reviewer queues are not
+# all empty. It sits with the adviser, proposed by the officer, which is
+# what makes it count for the adviser and not for whoever filed it.
+PENDING_EVENT = (
+    "DEMO Alumni Homecoming", "Reunion night for graduates of the program.",
+    "9000.00", 21, "pending_adviser", "2nd",
+)
+
 PAST_EVENTS = [
     ("DEMO Programming Bootcamp", "Two-day introduction to Python for first years.",
      "12000.00", "11250.00", 210, "completed", "2nd"),
@@ -219,9 +232,14 @@ def seed(db) -> None:
         user = db.query(User).filter(func.lower(User.email) == email).first()
         password = _password()
         if user is None:
+            # users_role_scope_check: the SDS Office belongs to no department
+            # and no organization, which is the point of the role -- it reads
+            # across all of them. Giving it either is rejected by the database.
+            institutional = role == "sds_staff"
             user = User(
                 full_name=full_name, email=email, role=role, position=position,
-                department_id=department.id, organization_id=organization.id,
+                department_id=None if institutional else department.id,
+                organization_id=None if institutional else organization.id,
                 password_hash=hash_password(password), is_active=True,
                 is_suspended=False, must_change_password=False,
             )
@@ -292,6 +310,26 @@ def seed(db) -> None:
             recorded_by=officer.id,
         ))
         print(f"  [add]  event {title} ({status}, spent {spend})")
+
+    title, description, budget, days_ahead, status, semester = PENDING_EVENT
+    if db.query(Event).filter(Event.organization_id == organization.id,
+                              Event.title == title).first() is not None:
+        print(f"  [skip] event {title}")
+    else:
+        when = date.today() + timedelta(days=days_ahead)
+        db.add(Event(
+            title=title, description=description, status=status,
+            school_year=_school_year(when), semester=semester,
+            event_scope="organizational",
+            organization_id=organization.id, department_id=department.id,
+            proposed_by=officer.id, event_date=when,
+            allocated_budget=Decimal(budget),
+            # Nothing spent: it has not been approved, so no expense may
+            # exist against it yet.
+            remaining_budget=Decimal(budget),
+            estimated_cost=Decimal(budget),
+        ))
+        print(f"  [add]  event {title} ({status})")
 
     db.commit()
 
