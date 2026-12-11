@@ -63,7 +63,7 @@ export default function Inventory() {
     <div className="space-y-5">
       <PageHead hint="Equipment and supplies held by your organization." />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-2 sm:gap-4 sm:grid-cols-3">
         <StatTile label="Items tracked" value={String(view.items.length)} hint="Archived items excluded" />
         <StatTile
           label="At or below threshold"

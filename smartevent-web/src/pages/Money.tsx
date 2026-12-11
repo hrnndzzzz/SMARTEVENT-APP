@@ -68,7 +68,7 @@ export default function Money() {
     return (
       <div className="space-y-5">
         <Head />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 sm:gap-4 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-[104px] animate-pulse rounded-[10px] border border-line bg-surface" />
           ))}
@@ -93,7 +93,7 @@ export default function Money() {
     <div className="space-y-5">
       <Head />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatTile
           label="Allocated budget"
           value={peso(view.allocated)}

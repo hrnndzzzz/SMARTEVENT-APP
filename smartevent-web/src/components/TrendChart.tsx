@@ -87,10 +87,15 @@ export default function TrendChart({ data }: { data: TrendPoint[] }) {
         </span>
       </div>
 
-      <div className="relative">
+      {/* Scrolls below its natural width instead of scaling down with the
+          container. The viewBox scales the type along with everything else,
+          so on a phone an 11px axis label was rendering at about five and
+          the dates under a month of daily buckets were unreadable. Same
+          answer the tables give: keep the size, move sideways. */}
+      <div className="relative -mx-1 overflow-x-auto px-1">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full"
+          className="w-full min-w-[520px]"
           role="img"
           aria-label={`Income and expenses across ${data.length} periods`}
           onMouseLeave={() => setHover(null)}

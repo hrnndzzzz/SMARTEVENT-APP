@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 /* Shared surfaces. Everything in the app sits on one of these so screens
    stop inventing their own padding, borders and shadows — the same reason
@@ -8,11 +8,18 @@ export function Card({
   title, action, children, className = '',
 }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-[10px] border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${className}`}>
+    /* min-w-0 is load-bearing. A grid or flex item is min-width:auto by
+       default, so a card holding a wide table is sized by the table and
+       the Table's own overflow-x-auto never engages -- the card grows past
+       the page instead of scrolling inside it. Only shows up narrow. */
+    <section className={`min-w-0 rounded-[10px] border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${className}`}>
+      {/* Title and control stack on a phone. Side by side they left the
+          control a hundred-odd pixels, which clipped it against the card
+          edge rather than shrinking it. */}
       {title && (
-        <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-[13px] font-semibold tracking-tight">{title}</h2>
-          {action}
+        <header className="flex flex-col gap-2.5 border-b border-line px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
+          <h2 className="shrink-0 text-[13px] font-semibold tracking-tight">{title}</h2>
+          {action && <div className="min-w-0 max-w-full">{action}</div>}
         </header>
       )}
       <div className="p-5">{children}</div>
@@ -36,12 +43,13 @@ export function StatTile({
   }[tone]
 
   return (
-    <div className="rounded-[10px] border border-line bg-surface px-5 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      <div className="text-[13px] text-muted">{label}</div>
+    <div className="rounded-[10px] border border-line bg-surface px-4 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:px-5">
+      <div className="text-[12px] text-muted sm:text-[13px]">{label}</div>
       {/* Peso amounts run long — ₱103,000.00 overflowed a two-up card at
           26px. Scaled by width rather than truncated: a clipped figure on a
-          money screen is worse than a smaller one. */}
-      <div className={`tabular mt-1.5 text-[21px] leading-none font-semibold tracking-tight xl:text-[25px] ${valueTone}`}>
+          money screen is worse than a smaller one. The 18px step is for the
+          two-up phone column, which is narrower again. */}
+      <div className={`tabular mt-1.5 text-[18px] leading-none font-semibold tracking-tight sm:text-[21px] xl:text-[25px] ${valueTone}`}>
         {value}
       </div>
       {hint && <div className="mt-1.5 text-xs text-muted">{hint}</div>}
@@ -67,8 +75,12 @@ export function MiniStat({
       ].join(' ')}
     >
       <div className="truncate text-[11px] leading-tight text-muted">{label}</div>
+      {/* Steps down on a phone for the same reason StatTile does: two-up on
+          a 375px screen leaves about 130px, and ₱103,000.00 at 22px wants
+          145. truncate stays as the backstop, but a budget figure reading
+          "₱103,000…" is the failure, not the guard against it. */}
       <div
-        className={`tabular mt-2 truncate text-[22px] leading-none font-semibold tracking-tight ${
+        className={`tabular mt-2 truncate text-[18px] leading-none font-semibold tracking-tight sm:text-[22px] ${
           highlight ? 'text-accent-600' : 'text-ink'
         }`}
       >
@@ -160,8 +172,28 @@ export function Segmented<T extends string>({
   options: { value: T; label: string; count?: number }[]
   name: string
 }) {
+  /* Keep the chosen option in view. Once the row scrolls, the selected
+     one can sit off the right edge, and a filter bar that does not show
+     what it is filtering by is worse than one that wraps. 'nearest' moves
+     nothing when it is already visible, so this is inert on a wide
+     screen. */
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    row.current
+      ?.querySelector('[aria-checked="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [value])
+
   return (
-    <div role="radiogroup" aria-label={name} className="flex items-center gap-0.5 rounded-md bg-canvas p-0.5">
+    /* Scrolls rather than wraps when the options outrun the width: six
+       filters do not fit a phone, and a wrapped segmented control stops
+       reading as one control. */
+    <div
+      ref={row}
+      role="radiogroup"
+      aria-label={name}
+      className="flex items-center gap-0.5 overflow-x-auto rounded-md bg-canvas p-0.5"
+    >
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -170,7 +202,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors ${
               on ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,0.06)]' : 'text-muted hover:text-ink'
             }`}
           >
@@ -193,9 +225,9 @@ export function Segmented<T extends string>({
 export function PageHead({ hint, action }: { hint?: string; action?: ReactNode }) {
   if (!hint && !action) return null
   return (
-    <div className="-mt-2 flex items-start justify-between gap-4">
+    <div className="-mt-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <p className="text-[13px] text-muted">{hint ?? ''}</p>
-      {action}
+      {action && <div className="min-w-0 max-w-full">{action}</div>}
     </div>
   )
 }

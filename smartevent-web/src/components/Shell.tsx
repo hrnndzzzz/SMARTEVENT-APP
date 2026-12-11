@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
 import {
   LayoutDashboard, CalendarDays, Wallet, Package, BarChart3,
-  Flag, Mail, Settings, LogOut, ArrowRight, Building2,
+  Flag, Mail, Settings, LogOut, ArrowRight, Building2, Menu, X,
 } from 'lucide-react'
 import { api } from '../api/client'
 import { useQuery } from '../api/useQuery'
@@ -21,7 +22,11 @@ import { hasOperationalAccess } from '../auth/roles'
    Deliberately absent, though the reference layout has both: a search box
    and a notification bell. There is no search endpoint and no notification
    feed, and a control that does nothing is worse than no control — it
-   promises the app can do something it cannot. */
+   promises the app can do something it cannot.
+
+   Below lg the rail becomes a drawer over the page. A 228px column is a
+   fifth of a 1440px window but two thirds of a phone, so left in flow it
+   does not crowd the content, it replaces it. */
 
 /* `operational` marks the sections the backend closes to letter-only roles.
    Showing SDS staff a Money tab that answers 403 is worse than not showing
@@ -67,12 +72,13 @@ const ROLE_LABEL: Record<Role, string> = {
 const initials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'
 
-function NavItem({ item, count }: { item: Item; count?: number }) {
+function NavItem({ item, count, onNavigate }: { item: Item; count?: number; onNavigate?: () => void }) {
   const { icon: Icon, to, label } = item
   return (
     <NavLink
       to={to}
       end={to === '/'}
+      onClick={onNavigate}
       className={({ isActive }) =>
         [
           'flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors',
@@ -97,7 +103,7 @@ function NavItem({ item, count }: { item: Item; count?: number }) {
   )
 }
 
-function Sidebar() {
+function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, signOut } = useAuth()
 
   /* One count, on the section it belongs to. The request is shared with
@@ -114,7 +120,26 @@ function Sidebar() {
   const where = [user?.organization_name, user?.department_name].filter(Boolean).join(' · ')
 
   return (
-    <aside className="sticky top-4 flex h-[calc(100vh-3rem)] w-[228px] shrink-0 flex-col self-start overflow-y-auto rounded-[14px] border border-line bg-surface">
+    <>
+      {/* Tapping away is how a drawer is dismissed; without this the only
+          way out is the X, which is a long reach on a tall phone. */}
+      {open && (
+        <div onClick={onClose} aria-hidden className="fixed inset-0 z-40 bg-navy-900/40 lg:hidden" />
+      )}
+
+      <aside
+        aria-label="Sections"
+        className={[
+          // Phone and tablet: a drawer over the page, off-canvas until asked for.
+          'fixed left-0 top-0 z-50 flex h-screen w-[270px] max-w-[82vw] flex-col',
+          'overflow-y-auto border-r border-line bg-surface',
+          'transition-transform duration-200 ease-out',
+          open ? 'translate-x-0' : '-translate-x-full',
+          // lg and up: back in the flow, as the rail the layout is built around.
+          'lg:sticky lg:top-4 lg:z-auto lg:h-[calc(100vh-3rem)] lg:w-[228px] lg:max-w-none',
+          'lg:shrink-0 lg:translate-x-0 lg:self-start lg:rounded-[14px] lg:border',
+        ].join(' ')}
+      >
       <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-900 text-[11px] font-bold text-white">
           SE
@@ -122,6 +147,13 @@ function Sidebar() {
         <span className="text-[15px] font-semibold tracking-tight">
           Smart<span className="text-accent-500">Event</span>
         </span>
+        <button
+          onClick={onClose}
+          aria-label="Close menu"
+          className="-mr-1 ml-auto rounded-md p-1.5 text-muted hover:bg-canvas hover:text-ink lg:hidden"
+        >
+          <X size={17} strokeWidth={2} />
+        </button>
       </div>
 
       {/* Where the reader stands. Not a switcher: nobody here belongs to
@@ -139,7 +171,7 @@ function Sidebar() {
       )}
 
       <nav className="flex-1 space-y-1 px-3">
-        <NavItem item={DASHBOARD} />
+        <NavItem item={DASHBOARD} onNavigate={onClose} />
 
         {GROUPS.map((group) => {
           const items = group.items.filter((i) => allowed(user?.role, i))
@@ -151,7 +183,7 @@ function Sidebar() {
               </div>
               <div className="space-y-0.5">
                 {items.map((item) => (
-                  <NavItem key={item.to} item={item} count={countFor(item.to)} />
+                  <NavItem key={item.to} item={item} count={countFor(item.to)} onNavigate={onClose} />
                 ))}
               </div>
             </div>
@@ -184,7 +216,8 @@ function Sidebar() {
           <LogOut size={15} strokeWidth={1.9} />
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   )
 }
 
@@ -196,21 +229,32 @@ function greeting(name: string | undefined) {
   return first ? `Good ${part}, ${first}` : `Good ${part}`
 }
 
-function TopBar() {
+function TopBar({ onMenu }: { onMenu: () => void }) {
   const { pathname } = useLocation()
   const { user } = useAuth()
   const onDashboard = pathname === '/'
   const current = ALL.find((n) => (n.to === '/' ? pathname === '/' : pathname.startsWith(n.to)))
 
   return (
-    <header className="flex items-center gap-4 pb-4">
-      <h1 className="min-w-0 truncate text-[26px] font-semibold tracking-tight">
+    <header className="flex items-center gap-3 pb-4 sm:gap-4">
+      <button
+        onClick={onMenu}
+        aria-label="Open menu"
+        className="-ml-1 shrink-0 rounded-lg p-2 text-muted hover:bg-surface hover:text-ink lg:hidden"
+      >
+        <Menu size={20} strokeWidth={1.9} />
+      </button>
+
+      <h1 className="min-w-0 truncate text-[21px] font-semibold tracking-tight sm:text-[26px]">
         {onDashboard ? greeting(user?.full_name) : current?.label ?? 'SmartEvent'}
       </h1>
 
+      {/* Hidden on a phone rather than shrunk to a bare arrow: Events is one
+          tap away in the drawer, and an unlabelled icon beside a truncated
+          greeting is two ambiguous controls where there was one. */}
       <Link
         to="/events"
-        className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-full bg-navy-900 px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-700"
+        className="ml-auto hidden shrink-0 items-center gap-2 rounded-full bg-navy-900 px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-700 sm:inline-flex"
       >
         View all events <ArrowRight size={15} strokeWidth={2} />
       </Link>
@@ -219,12 +263,28 @@ function TopBar() {
 }
 
 export default function Shell() {
+  const [navOpen, setNavOpen] = useState(false)
+
+  /* Escape closes it, and the page behind does not scroll while it is
+     open -- a drawer you can scroll the page under reads as a bug. */
+  useEffect(() => {
+    if (!navOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setNavOpen(false) }
+    window.addEventListener('keydown', onKey)
+    const { overflow } = document.body.style
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
+    }
+  }, [navOpen])
+
   return (
     <div className="min-h-screen p-3 sm:p-4">
       <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1480px] gap-4 rounded-[var(--radius-panel)] bg-canvas p-3 sm:p-4">
-        <Sidebar />
+        <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
         <div className="min-w-0 flex-1">
-          <TopBar />
+          <TopBar onMenu={() => setNavOpen(true)} />
           <main className="pb-2">
             <Outlet />
           </main>

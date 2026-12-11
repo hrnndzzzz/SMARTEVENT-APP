@@ -104,7 +104,7 @@ export default function Reports() {
     return (
       <div className="space-y-5">
         {head}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 sm:gap-4 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-[104px] animate-pulse rounded-[10px] border border-line bg-surface" />
           ))}
@@ -131,7 +131,7 @@ export default function Reports() {
     <div className="space-y-5">
       {head}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatTile label="Income" value={peso(r.total_income)} hint={incomeHint(r)} tone="ok" />
         <StatTile
           label="Expenses"

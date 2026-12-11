@@ -79,7 +79,7 @@ export default function Flagged() {
         hint="Flagged for a second look — a flag is a prompt to check, not a finding."
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-2 sm:gap-4 sm:grid-cols-3">
         <StatTile label="Flagged" value={String(view.flagged.length)} hint={`${view.groups.length} distinct reasons`} tone="bad" />
         <StatTile label="Value flagged" value={peso(view.total)} hint="Across every flagged row" />
         <StatTile
