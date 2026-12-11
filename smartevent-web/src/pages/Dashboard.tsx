@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, AlertTriangle } from 'lucide-react'
-import { api, ApiError } from '../api/client'
+import { api } from '../api/client'
 import { useQuery } from '../api/useQuery'
 import { useAuth } from '../auth/AuthContext'
 import { hasFinancialAccess } from '../auth/roles'
-import type { Category, Expense, EventSummary, Organization } from '../api/types'
+import type { Category, Expense, EventSummary } from '../api/types'
 import { EVENT_STATUS, isInProgress, budgetTotals, meterTone, awaitingAction } from '../lib/derive'
 import {
   Card, StatTile, StatusPill, Meter, Skeleton, ErrorNote, Empty, peso, shortDate,
@@ -26,31 +26,23 @@ export default function Dashboard() {
   const financial = !user || hasFinancialAccess(user.role)
 
   const q = useQuery(async () => {
-    // All four together. /organizations used to be awaited after the other
-    // three and put its whole round trip on the end of the critical path --
-    // measured at 1.3s of the dashboard's load for nothing.
-    //
-    // Officers cannot read /organizations — it is admin-only — so a 403
-    // there is expected, not a failure. Their own organization's name comes
-    // from /auth/me instead, which covers every event they can see. Any
-    // other error still propagates.
-    const [categories, expenses, events, organizations] = await Promise.all([
+    // /organizations used to be fetched here purely to name the
+    // organization on each row. It is admin-only, so every other role got
+    // a 403 and fell back to its own organization's name -- which the SDS
+    // Office does not have, leaving it with nothing. EventOut now carries
+    // organization_name, so the request is gone: one less round trip, and
+    // the name is right for every role.
+    const [categories, expenses, events] = await Promise.all([
       financial ? api.get<Category[]>('/categories') : Promise.resolve<Category[]>([]),
       financial ? api.get<Expense[]>('/expenses') : Promise.resolve<Expense[]>([]),
       api.get<EventSummary[]>('/events'),
-      api.get<Organization[]>('/organizations').catch((e) => {
-        if (e instanceof ApiError && (e.status === 403 || e.status === 401)) return [] as Organization[]
-        throw e
-      }),
     ])
-    return { categories, expenses, events, organizations }
+    return { categories, expenses, events }
   }, [financial])
 
   const view = useMemo(() => {
     if (!q.data || !user) return null
-    const { categories, expenses, events, organizations } = q.data
-
-    const orgName = new Map(organizations.map((o) => [o.id, o.name]))
+    const { categories, expenses, events } = q.data
     const budget = budgetTotals(categories)
     const queue = awaitingAction(user.role, user.id, events, expenses)
     const flagged = expenses.filter((e) => e.is_flagged)
@@ -65,16 +57,7 @@ export default function Dashboard() {
       // should lead with what still needs moving.
       rows: [...inProgress, ...events.filter((e) => !isInProgress(e.status))].slice(0, 6),
       total: events.length,
-      // /organizations is admin-only, so for everyone else the name comes
-      // from the reader's own account -- but only for a row that really is
-      // theirs. An adviser or officer only ever reads their own
-      // organization's rows, so that covers them; SDS staff read proposals
-      // across organizations, and naming those after the reader's own would
-      // be a lie. Unknown stays unknown.
-      organizationFor: (e: EventSummary) =>
-        (e.organization_id ? orgName.get(e.organization_id) : null) ??
-        (e.organization_id && e.organization_id === user.organization_id ? user.organization_name : null) ??
-        '—',
+      organizationFor: (e: EventSummary) => e.organization_name ?? '—',
     }
   }, [q.data, user])
 

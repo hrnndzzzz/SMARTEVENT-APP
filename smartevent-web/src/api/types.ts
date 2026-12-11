@@ -72,6 +72,9 @@ export interface EventSummary {
   status: EventStatus
   category_id: string | null
   organization_id: string | null
+  /** Named by the API, because only admins may read /organizations. Null
+      only when the event belongs to no organization. */
+  organization_name: string | null
   department_id: string | null
   /** Who proposed it. Needed to exclude a reviewer's own submissions from
       their queue — the backend refuses self-review. */

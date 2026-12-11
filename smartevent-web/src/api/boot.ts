@@ -13,7 +13,7 @@ import { prefetch, tokens } from './client'
    costs speed and never correctness. The strings must match the pages
    exactly, query string included, or the prefetch is silently wasted. */
 const BY_ROUTE: Record<string, string[]> = {
-  '/': ['/categories', '/expenses', '/events', '/organizations'],
+  '/': ['/categories', '/expenses', '/events'],
   '/events': ['/events'],
   '/money': ['/categories', '/expenses', '/incomes?include_general=true', '/events'],
   '/inventory': ['/inventory', '/events'],
