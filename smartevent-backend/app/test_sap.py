@@ -710,7 +710,7 @@ def test_another_organization_cannot_record_signatures(sap_system):
     db.commit()
     login('officer_b')
     response = client.post(base + f'/workflow/{step}/record', json={
-        'expected_version': current, 'signer_name': 'Someone', 'signer_reference': 'person-1',
+        'expected_version': current, 'signer_name': 'Someone',
         'physical_signature_date': date.today().isoformat(), 'recorded_on_behalf': True})
     assert response.status_code == 403
 
