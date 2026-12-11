@@ -4,12 +4,13 @@ import { ArrowRight, AlertTriangle } from 'lucide-react'
 import { api } from '../api/client'
 import { useQuery } from '../api/useQuery'
 import { useAuth } from '../auth/AuthContext'
-import { hasFinancialAccess } from '../auth/roles'
+import { hasFinancialAccess, seesWholeApprovalChain } from '../auth/roles'
 import type { Category, Expense, EventSummary } from '../api/types'
-import { EVENT_STATUS, isInProgress, budgetTotals, meterTone, awaitingAction } from '../lib/derive'
+import { EVENT_STATUS, isInProgress, budgetTotals, awaitingAction } from '../lib/derive'
 import {
-  Card, StatTile, StatusPill, Meter, Skeleton, ErrorNote, Empty, peso, shortDate,
+  Card, MiniStat, StatusPill, Meter, Skeleton, ErrorNote, Empty, peso, shortDate,
 } from '../components/ui'
+import Pipeline from '../components/Pipeline'
 
 /* The first screen anyone sees, so every figure on it is read from the API
    rather than written here. What it chooses to show depends on the role:
@@ -24,6 +25,7 @@ export default function Dashboard() {
   // its own landing page into "Your role does not have access to this
   // data." It reads proposals across organizations; it has no budgets.
   const financial = !user || hasFinancialAccess(user.role)
+  const wholeChain = !user || seesWholeApprovalChain(user.role)
 
   const q = useQuery(async () => {
     // /organizations used to be fetched here purely to name the
@@ -57,6 +59,8 @@ export default function Dashboard() {
       // should lead with what still needs moving.
       rows: [...inProgress, ...events.filter((e) => !isInProgress(e.status))].slice(0, 6),
       total: events.length,
+      events,
+      inProgress: inProgress.length,
       organizationFor: (e: EventSummary) => e.organization_name ?? '—',
     }
   }, [q.data, user])
@@ -64,12 +68,12 @@ export default function Dashboard() {
   if (q.loading) {
     return (
       <div className="space-y-5">
-        <Greeting />
-        <div className={`grid gap-4 sm:grid-cols-2 ${financial ? 'xl:grid-cols-4' : ''}`}>
-          {Array.from({ length: financial ? 4 : 2 }).map((_, i) => (
-            <div key={i} className="h-[104px] animate-pulse rounded-[10px] border border-line bg-surface" />
+        <div className={`grid gap-2.5 grid-cols-2 sm:grid-cols-3 ${financial ? 'xl:grid-cols-6' : ''}`}>
+          {Array.from({ length: financial ? 6 : 2 }).map((_, i) => (
+            <div key={i} className="h-[86px] animate-pulse rounded-[10px] border border-line bg-surface" />
           ))}
         </div>
+        <div className="h-[132px] animate-pulse rounded-[10px] border border-line bg-surface" />
         <div className={`grid gap-5 ${financial ? 'lg:grid-cols-3' : ''}`}>
           <Card title="Proposals in progress" className={financial ? 'lg:col-span-2' : ''}>
             <Skeleton rows={5} />
@@ -83,53 +87,56 @@ export default function Dashboard() {
   if (q.error || !view) {
     return (
       <div className="space-y-5">
-        <Greeting />
         <ErrorNote message={q.error ?? 'Something went wrong.'} onRetry={q.reload} />
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
-      <Greeting summary={summarize(view.queue.count, view.flagged.length, view.tight.length)} />
+    <div className="space-y-4">
+      {/* The greeting moved to the top bar, where the reference layout puts
+          it. This is the sentence under it: what is actually true now. */}
+      <p className="-mt-2 text-[13px] text-muted">
+        {summarize(view.queue.count, view.flagged.length, view.tight.length)}
+      </p>
 
-      <div className={`grid gap-4 sm:grid-cols-2 ${financial ? 'xl:grid-cols-4' : ''}`}>
+      <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 ${financial ? 'xl:grid-cols-6' : ''}`}>
+        <MiniStat
+          label="Awaiting your action"
+          value={String(view.queue.count)}
+          hint={view.queue.hint}
+          /* Highlighted only when there is something to do. A nought in a
+             colour meaning "look here" teaches the reader to ignore it. */
+          highlight={view.queue.count > 0}
+        />
+        <MiniStat
+          label="Proposals"
+          value={String(view.total)}
+          hint={financial ? 'All you can see' : 'Sent on by the Dean'}
+        />
         {financial && (
           <>
-            <StatTile
+            <MiniStat label="In progress" value={String(view.inProgress)} hint="Still in the chain" />
+            <MiniStat
               label="Allocated budget"
               value={peso(view.budget.allocated)}
               hint={`Across ${view.categories.length} ${view.categories.length === 1 ? 'category' : 'categories'}`}
             />
-            <StatTile
+            <MiniStat
               label="Spent"
               value={peso(view.budget.spent)}
               hint={view.budget.allocated > 0 ? `${view.budget.pct}% of allocation` : 'No budget allocated yet'}
-              tone={meterTone(view.budget.pct)}
+            />
+            <MiniStat
+              label="Flagged expenses"
+              value={String(view.flagged.length)}
+              hint={view.flagged.length ? view.flagged[0].flag_reason ?? 'Needs review' : 'Nothing flagged'}
             />
           </>
         )}
-        <StatTile
-          label="Awaiting your action"
-          value={String(view.queue.count)}
-          hint={view.queue.hint}
-          tone={view.queue.count ? 'warn' : 'neutral'}
-        />
-        {financial ? (
-          <StatTile
-            label="Flagged expenses"
-            value={String(view.flagged.length)}
-            hint={view.flagged.length ? view.flagged[0].flag_reason ?? 'Needs review' : 'Nothing flagged'}
-            tone={view.flagged.length ? 'bad' : 'neutral'}
-          />
-        ) : (
-          <StatTile
-            label="Proposals you can read"
-            value={String(view.total)}
-            hint="Sent on by the Dean"
-          />
-        )}
       </div>
+
+      {wholeChain && <Pipeline events={view.events} />}
 
       <div className={`grid gap-5 ${financial ? 'lg:grid-cols-3' : ''}`}>
         <Card
@@ -236,19 +243,4 @@ function summarize(queue: number, flagged: number, tight: number): string {
   if (tight) parts.push(`${tight} ${tight === 1 ? 'category is' : 'categories are'} close to the limit`)
   if (!parts.length) return 'Nothing needs your attention right now.'
   return parts.join(', ').replace(/,([^,]*)$/, ' and$1') + '.'
-}
-
-function Greeting({ summary }: { summary?: string }) {
-  const { user } = useAuth()
-  const first = user?.full_name?.trim().split(/\s+/)[0]
-  const hour = new Date().getHours()
-  const partOfDay = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-  return (
-    <div>
-      <h2 className="text-xl font-semibold tracking-tight">
-        Good {partOfDay}{first ? `, ${first}` : ''}
-      </h2>
-      <p className="mt-0.5 text-sm text-muted">{summary ?? ' '}</p>
-    </div>
-  )
 }

@@ -51,12 +51,12 @@ export default function Flagged() {
   }, [q.data])
 
   if (q.loading) {
-    return <div className="space-y-5"><PageHead title="Flagged expenses" /><Card><Skeleton rows={6} /></Card></div>
+    return <div className="space-y-5"><PageHead /><Card><Skeleton rows={6} /></Card></div>
   }
   if (q.error || !view) {
     return (
       <div className="space-y-5">
-        <PageHead title="Flagged expenses" />
+        <PageHead />
         <ErrorNote message={q.error ?? 'Something went wrong.'} onRetry={q.reload} />
       </div>
     )
@@ -65,7 +65,7 @@ export default function Flagged() {
   if (view.flagged.length === 0) {
     return (
       <div className="space-y-5">
-        <PageHead title="Flagged expenses" hint="Nothing needs a second look." />
+        <PageHead hint="Nothing needs a second look." />
         <Card>
           <Empty>No expense is flagged. Duplicate receipts and mismatched amounts would show up here.</Empty>
         </Card>
@@ -76,7 +76,6 @@ export default function Flagged() {
   return (
     <div className="space-y-5">
       <PageHead
-        title="Flagged expenses"
         hint="Flagged for a second look — a flag is a prompt to check, not a finding."
       />
 

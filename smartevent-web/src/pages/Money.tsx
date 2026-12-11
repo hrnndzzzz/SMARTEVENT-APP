@@ -289,13 +289,11 @@ export default function Money() {
   )
 }
 
+/* No heading: the shell's top bar carries the page name. */
 function Head() {
   return (
-    <div>
-      <h2 className="text-xl font-semibold tracking-tight">Money</h2>
-      <p className="mt-0.5 text-sm text-muted">
-        Budgets, expenses and income for the organizations you can see.
-      </p>
-    </div>
+    <p className="-mt-2 text-[13px] text-muted">
+      Budgets, expenses and income for the organizations you can see.
+    </p>
   )
 }

@@ -57,12 +57,12 @@ export default function Events() {
   }, [q.data, chosen, year])
 
   if (q.loading) {
-    return <div className="space-y-5"><PageHead title="Events" /><Card><Skeleton rows={8} /></Card></div>
+    return <div className="space-y-5"><PageHead /><Card><Skeleton rows={8} /></Card></div>
   }
   if (q.error || !view) {
     return (
       <div className="space-y-5">
-        <PageHead title="Events" />
+        <PageHead />
         <ErrorNote message={q.error ?? 'Something went wrong.'} onRetry={q.reload} />
       </div>
     )
@@ -71,7 +71,6 @@ export default function Events() {
   return (
     <div className="space-y-5">
       <PageHead
-        title="Events"
         hint={`${view.total} ${view.total === 1 ? 'proposal' : 'proposals'}${year === 'all' ? '' : ` in ${year}`}`}
         action={
           view.years.length > 1 ? (

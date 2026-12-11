@@ -49,6 +49,36 @@ export function StatTile({
   )
 }
 
+/** A tile in the dashboard's top strip: narrow, many across, one line of
+    figure. Distinct from StatTile, which is the wider two-or-four-up card
+    the other screens use — this one trades room for breadth, so the whole
+    picture fits above the fold.
+
+    `highlight` is for the single figure the screen is actually about. One
+    per strip; a second one and neither reads as the answer. */
+export function MiniStat({
+  label, value, hint, highlight = false,
+}: { label: string; value: string; hint?: string; highlight?: boolean }) {
+  return (
+    <div
+      className={[
+        'min-w-0 rounded-[10px] border px-3.5 py-3',
+        highlight ? 'border-accent-400/40 bg-accent-50' : 'border-line bg-surface',
+      ].join(' ')}
+    >
+      <div className="truncate text-[11px] leading-tight text-muted">{label}</div>
+      <div
+        className={`tabular mt-2 truncate text-[22px] leading-none font-semibold tracking-tight ${
+          highlight ? 'text-accent-600' : 'text-ink'
+        }`}
+      >
+        {value}
+      </div>
+      {hint && <div className="mt-1.5 truncate text-[11px] leading-tight text-muted">{hint}</div>}
+    </div>
+  )
+}
+
 const PILL = {
   ok:      'bg-ok-50 text-ok-600',
   warn:    'bg-warn-50 text-warn-600',
@@ -155,13 +185,16 @@ export function Segmented<T extends string>({
   )
 }
 
-export function PageHead({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+/** The line under the page's name, plus whatever control the page owns.
+
+    No heading of its own: the shell's top bar carries the page name now,
+    and a second <h1> saying the same word is a duplicate on screen and the
+    wrong document outline for anything reading the page aloud. */
+export function PageHead({ hint, action }: { hint?: string; action?: ReactNode }) {
+  if (!hint && !action) return null
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-        <p className="mt-0.5 text-sm text-muted">{hint ?? ' '}</p>
-      </div>
+    <div className="-mt-2 flex items-start justify-between gap-4">
+      <p className="text-[13px] text-muted">{hint ?? ''}</p>
       {action}
     </div>
   )

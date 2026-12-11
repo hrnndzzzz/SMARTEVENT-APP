@@ -28,12 +28,19 @@
   --color-navy-900: #0e1847;  /* sidebar */
 
   /* Accent — used sparingly: the wordmark, one highlight per screen */
+  --color-accent-50:  #fdf1e8;
   --color-accent-400: #f79548;
   --color-accent-500: #f47a20;
   --color-accent-600: #d6620e;
 
-  /* Canvas and ink */
-  --color-canvas:  #f5f6f8;
+  /* Canvas and ink.
+
+     Three depths, not two. The app floats as one rounded panel on `page`,
+     cards sit on `canvas` inside it, and `surface` is the card itself.
+     The frame is what stops a wide screen reading as an unbounded sheet
+     of white, and it costs nothing but padding. */
+  --color-page:    #dcdcd9;
+  --color-canvas:  #f6f6f7;
   --color-surface: #ffffff;
   --color-line:    #e3e6ec;
   --color-ink:     #121826;
@@ -50,13 +57,14 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
   --radius-card: 10px;
+  --radius-panel: 18px;
 }
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; }
 
   body {
-    background: var(--color-canvas);
+    background: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
   }

@@ -38,12 +38,12 @@ export default function Letters() {
     : 'Letters for events in your department.'
 
   if (q.loading) {
-    return <div className="space-y-5"><PageHead title="Proposal letters" /><Card><Skeleton rows={6} /></Card></div>
+    return <div className="space-y-5"><PageHead /><Card><Skeleton rows={6} /></Card></div>
   }
   if (q.error || !view) {
     return (
       <div className="space-y-5">
-        <PageHead title="Proposal letters" />
+        <PageHead />
         <ErrorNote message={q.error ?? 'Something went wrong.'} onRetry={q.reload} />
       </div>
     )
@@ -51,7 +51,7 @@ export default function Letters() {
 
   return (
     <div className="space-y-5">
-      <PageHead title="Proposal letters" hint={scope} />
+      <PageHead hint={scope} />
 
       <Card title={`${view.rows.length} ${view.rows.length === 1 ? 'letter' : 'letters'}`}>
         {view.rows.length === 0 ? (

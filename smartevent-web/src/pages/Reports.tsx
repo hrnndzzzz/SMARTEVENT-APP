@@ -56,7 +56,6 @@ export default function Reports() {
 
   const head = (
     <PageHead
-      title="Reports"
       hint={r ? describe(r) : 'Income, spending and balance over a period.'}
       action={
         <div className="flex items-center gap-2">

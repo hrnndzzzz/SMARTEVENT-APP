@@ -48,12 +48,12 @@ export default function Inventory() {
   }, [q.data, filter])
 
   if (q.loading) {
-    return <div className="space-y-5"><PageHead title="Inventory" /><Card><Skeleton rows={8} /></Card></div>
+    return <div className="space-y-5"><PageHead /><Card><Skeleton rows={8} /></Card></div>
   }
   if (q.error || !view) {
     return (
       <div className="space-y-5">
-        <PageHead title="Inventory" />
+        <PageHead />
         <ErrorNote message={q.error ?? 'Something went wrong.'} onRetry={q.reload} />
       </div>
     )
@@ -61,7 +61,7 @@ export default function Inventory() {
 
   return (
     <div className="space-y-5">
-      <PageHead title="Inventory" hint="Equipment and supplies held by your organization." />
+      <PageHead hint="Equipment and supplies held by your organization." />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Items tracked" value={String(view.items.length)} hint="Archived items excluded" />
